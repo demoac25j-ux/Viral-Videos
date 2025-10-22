@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram Videos - Watch & Unlock</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <!-- Monetag SDK -->
+    <script src='//libtl.com/sdk.js' data-zone='9940859' data-sdk='show_9940859'></script>
+    <style>
+        /* Custom animations and transitions */
+        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }
+        .btn-unlock { background: linear-gradient(135deg, #0088cc 0%, #005f8f 100%); transition: all 0.3s ease; position: relative; overflow: hidden; }
+        .btn-unlock:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0, 136, 204, 0.4); }
+        .btn-unlock::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent); transition: left 0.5s; }
+        .btn-unlock:hover::before { left: 100%; }
+        .fade-in { animation: fadeIn 0.6s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .glass-effect { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+        .dark-mode { background: #0f172a; color: #e2e8f0; }
+        .dark-mode .glass-effect { background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .telegram-gradient { background: linear-gradient(135deg, #0088cc 0%, #005f8f 100%); }
+        .telegram-light { background: linear-gradient(135deg, #5eb3f6 0%, #0088cc 100%); }
+        .loading-spinner { border: 3px solid rgba(255, 255, 255, 0.3); border-radius: 50%; border-top: 3px solid white; width: 20px; height: 20px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .ad-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.9); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+        .ad-container { background: white; border-radius: 12px; padding: 20px; max-width: 90%; max-height: 90%; overflow: auto; }
+        .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 2rem; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .pulse { animation: pulse 2s infinite; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-white to-cyan-50 min-h-screen">
+    <!-- Header -->
+    <header class="telegram-gradient text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fab fa-telegram text-3xl"></i>
+                    <div>
+                        <h1 class="text-2xl font-bold">Telegram Videos</h1>
+                        <p class="text-blue-100 text-sm">Watch exclusive content</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span id="videoCount" class="bg-white/20 px-3 py-1 rounded-full text-sm">
+                        <i class="fas fa-film mr-1"></i>0 videos
+                    </span>
+                    <button id="themeToggle" class="p-2 rounded-lg hover:bg-white/20 transition">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="container mx-auto px-4 py-12 text-center fade-in">
+        <div class="max-w-3xl mx-auto">
+            <h2 class="text-4xl md:text-5xl font-bold text-gray-800 mb-6">
+                Discover Amazing <span class="text-blue-600">Telegram Content</span>
+            </h2>
+            <p class="text-xl text-gray-600 mb-8">
+                Unlock exclusive videos by watching a short ad. Support creators while enjoying premium content.
+            </p>
+            <div class="flex justify-center space-x-4">
+                <div class="bg-white/80 backdrop-blur px-6 py-3 rounded-full shadow-lg">
+                    <i class="fas fa-lock text-blue-600 mr-2"></i>
+                    <span class="text-gray-700">Secure Access</span>
+                </div>
+                <div class="bg-white/80 backdrop-blur px-6 py-3 rounded-full shadow-lg">
+                    <i class="fas fa-bolt text-yellow-500 mr-2"></i>
+                    <span class="text-gray-700">Instant Unlock</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Videos Grid -->
+    <main class="container mx-auto px-4 pb-12">
+        <div id="videosContainer" class="video-grid">
+            <!-- Videos will be dynamically loaded here -->
+        </div>
+        
+        <!-- Empty State -->
+        <div id="emptyState" class="text-center py-16 fade-in">
+            <i class="fas fa-video-slash text-6xl text-gray-300 mb-4"></i>
+            <h3 class="text-2xl font-bold text-gray-600 mb-2">No Videos Available</h3>
+            <p class="text-gray-500">Check back later for new content</p>
+        </div>
+    </main>
+
+    <!-- Ad Overlay Modal -->
+    <div id="adOverlay" class="ad-overlay hidden">
+        <div class="ad-container">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-gray-800">
+                    <i class="fas fa-ad text-green-600 mr-2"></i>Watch Ad to Unlock
+                </h3>
+                <button id="closeAd" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="adContent" class="mb-4">
+                <!-- Monetag ad will be loaded here -->
+                <div class="bg-gray-100 rounded-lg p-8 text-center">
+                    <div class="loading-spinner mx-auto mb-4"></div>
+                    <p class="text-gray-600">Loading advertisement...</p>
+                </div>
+            </div>
+            <div class="text-center">
+                <p class="text-sm text-gray-600 mb-4">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Watch the ad completely to unlock the video
+                </p>
+                <button id="confirmAdWatched" class="bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-lg font-semibold transition disabled:opacity-50" disabled>
+                    <i class="fas fa-check mr-2"></i>I've Watched the Ad
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 transform translate-x-full transition-transform duration-300 z-50">
+        <div class="bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center">
+            <i class="fas fa-check-circle mr-2"></i>
+            <span id="toastMessage">Success!</span>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBQ7763c00l1XanSeuxa4X_e7jNRu4rPnk",
+            authDomain: "viral-videos-9613e.firebaseapp.com",
+            databaseURL: "https://viral-videos-9613e-default-rtdb.firebaseio.com",
+            projectId: "viral-videos-9613e",
+            storageBucket: "viral-videos-9613e.firebasestorage.app",
+            messagingSenderId: "639940682425",
+            appId: "1:639940682425:web:4ccd94f5550423d6d2f168"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // User Video Display Manager
+        class TelegramVideoViewer {
+            constructor() {
+                this.videos = [];
+                this.settings = {};
+                this.currentVideo = null;
+                this.adsWatched = 0;
+                this.firebaseEnabled = true;
+                this.monetagZoneId = '9940859';
+                this.adminUserId = '1bTPLjIfihgqO6Puo0QBuwlmMj73';
+                this.initializeApp();
+            }
+
+            initializeApp() {
+                this.loadSettings();
+                this.loadVideos();
+                this.bindEvents();
+                this.initializeTheme();
+            }
+
+            loadSettings() {
+                const settings = localStorage.getItem('telegramSettings');
+                if (settings) {
+                    this.settings = JSON.parse(settings);
+                } else {
+                    this.settings = {
+                        firebaseKey: firebaseConfig.apiKey,
+                        monetagId: this.monetagZoneId,
+                        adminUserId: this.adminUserId,
+                        adsCount: 1
+                    };
+                }
+            }
+
+            async loadVideos() {
+                if (this.firebaseEnabled) {
+                    try {
+                        const snapshot = await database.ref('videos').once('value');
+                        const firebaseVideos = snapshot.val();
+                        if (firebaseVideos) {
+                            const videosArray = Object.values(firebaseVideos);
+                            this.videos = videosArray;
+                            localStorage.setItem('telegramVideos', JSON.stringify(videosArray));
+                            this.renderVideos();
+                            this.setupFirebaseListener();
+                            return;
+                        }
+                    } catch (error) {
+                        console.log('Firebase load failed, using localStorage:', error);
+                    }
+                }
+
+                const videos = localStorage.getItem('telegramVideos');
+                if (videos) {
+                    this.videos = JSON.parse(videos);
+                    this.renderVideos();
+                } else {
+                    this.addSampleVideo();
+                }
+            }
+
+            addSampleVideo() {
+                const sampleVideo = {
+                    id: Date.now(),
+                    thumbnailUrl: 'https://picsum.photos/seed/telegram-video/400/300.jpg',
+                    videoTitle: 'Sample Telegram Video',
+                    telegramLink: 'https://t.me/telegram',
+                    createdAt: new Date().toISOString()
+                };
+                this.videos = [sampleVideo];
+                localStorage.setItem('telegramVideos', JSON.stringify(this.videos));
+                this.renderVideos();
+            }
+
+            setupFirebaseListener() {
+                if (this.firebaseEnabled) {
+                    database.ref('videos').on('value', (snapshot) => {
+                        const firebaseVideos = snapshot.val();
+                        if (firebaseVideos) {
+                            const videosArray = Object.values(firebaseVideos);
+                            this.videos = videosArray;
+                            this.renderVideos();
+                        }
+                    });
+                }
+            }
+
+            renderVideos() {
+                const container = document.getElementById('videosContainer');
+                const emptyState = document.getElementById('emptyState');
+                const videoCount = document.getElementById('videoCount');
+
+                videoCount.innerHTML = `<i class="fas fa-film mr-1"></i>${this.videos.length} video${this.videos.length !== 1 ? 's' : ''}`;
+
+                if (this.videos.length === 0) {
+                    container.style.display = 'none';
+                    emptyState.style.display = 'block';
+                    return;
+                }
+
+                container.style.display = 'grid';
+                emptyState.style.display = 'none';
+
+                container.innerHTML = this.videos.map((video, index) => `
+                    <div class="glass-effect rounded-xl shadow-xl overflow-hidden card-hover fade-in" style="animation-delay: ${index * 0.1}s">
+                        <div class="relative">
+                            <img src="${video.thumbnailUrl}" alt="${video.videoTitle}" 
+                                 class="w-full h-56 object-cover"
+                                 onerror="this.src='https://picsum.photos/seed/video${video.id}/400/300.jpg'">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                            <div class="absolute top-3 right-3">
+                                <span class="bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-semibold">
+                                    <i class="fab fa-telegram mr-1"></i>Exclusive
+                                </span>
+                            </div>
+                            <div class="absolute bottom-3 left-3 right-3">
+                                <h3 class="text-white font-bold text-lg mb-1 line-clamp-2">${video.videoTitle}</h3>
+                            </div>
+                        </div>
+                        <div class="p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center text-sm text-gray-600">
+                                    <i class="fas fa-eye mr-2"></i>
+                                    <span>Premium Content</span>
+                                </div>
+                                <div class="flex items-center text-sm text-gray-600">
+                                    <i class="fas fa-ad mr-2 text-green-500"></i>
+                                    <span>${this.settings.adsCount || 1} ad${(this.settings.adsCount || 1) > 1 ? 's' : ''}</span>
+                                </div>
+                            </div>
+                            <button onclick="videoViewer.unlockVideo(${video.id})" 
+                                    class="w-full btn-unlock text-white py-3 rounded-lg font-semibold pulse">
+                                <i class="fas fa-unlock-alt mr-2"></i>
+                                Unlock to Watch
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            showEmptyState() {
+                document.getElementById('videosContainer').style.display = 'none';
+                document.getElementById('emptyState').style.display = 'block';
+                document.getElementById('videoCount').innerHTML = '<i class="fas fa-film mr-1"></i>0 videos';
+            }
+
+            unlockVideo(videoId) {
+                this.currentVideo = this.videos.find(v => v.id === videoId);
+                if (!this.currentVideo) return;
+
+                this.adsWatched = 0;
+                this.showAdOverlay();
+            }
+
+            showAdOverlay() {
+                const overlay = document.getElementById('adOverlay');
+                const confirmBtn = document.getElementById('confirmAdWatched');
+                
+                overlay.classList.remove('hidden');
+                confirmBtn.disabled = true;
+                confirmBtn.classList.remove('pulse');
+                
+                this.loadMonetagAd();
+            }
+
+            loadMonetagAd() {
+                const adContent = document.getElementById('adContent');
+                const zoneId = this.settings.monetagId || this.monetagZoneId;
+                
+                adContent.innerHTML = `
+                    <div class="bg-gray-100 rounded-lg p-4">
+                        <div class="text-center mb-4">
+                            <p class="text-sm text-gray-600">Loading Advertisement...</p>
+                            <div class="loading-spinner mx-auto mt-2"></div>
+                        </div>
+                        <div id="monetag-ad-${Date.now()}" class="monetag-ad-container min-h-[250px] bg-white rounded"></div>
+                        <p class="text-xs text-gray-500 text-center mt-2">Zone ID: ${zoneId}</p>
+                    </div>
+                `;
+                
+                setTimeout(() => {
+                    try {
+                        if (typeof window.show_9940859 !== 'undefined') {
+                            window.show_9940859();
+                            console.log('Monetag ad loaded with zone ID:', zoneId);
+                            setTimeout(() => {
+                                document.getElementById('confirmAdWatched').disabled = false;
+                                this.showToast('Ad loaded! Watch the ad completely to unlock the video.', 'info');
+                            }, 3000);
+                        } else {
+                            console.log('Monetag SDK not found, showing fallback');
+                            this.showFallbackAd();
+                        }
+                    } catch (error) {
+                        console.error('Monetag ad error:', error);
+                        this.showFallbackAd();
+                    }
+                }, 1500);
+            }
+
+            showFallbackAd() {
+                const adContent = document.getElementById('adContent');
+                adContent.innerHTML = `
+                    <div class="bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg p-8 text-white text-center">
+                        <i class="fas fa-ad text-4xl mb-4"></i>
+                        <h4 class="text-xl font-bold mb-2">Advertisement</h4>
+                        <p class="mb-4">Support content creators by watching this ad</p>
+                        <div class="bg-white/20 h-24 rounded animate-pulse"></div>
+                    </div>
+                `;
+                document.getElementById('confirmAdWatched').disabled = false;
+            }
+
+            hideAdOverlay() {
+                document.getElementById('adOverlay').classList.add('hidden');
+            }
+
+            showToast(message, type = 'success') {
+                const toast = document.getElementById('toast');
+                const toastMessage = document.getElementById('toastMessage');
+                toastMessage.innerText = message;
+
+                toast.classList.remove('translate-x-full');
+                setTimeout(() => { toast.classList.add('translate-x-full'); }, 3000);
+            }
+
+            confirmAdWatched() {
+                if (!this.currentVideo) return;
+
+                this.adsWatched++;
+
+                if (this.adsWatched >= (this.settings.adsCount || 1)) {
+                    this.unlockVideoContent();
+                    this.hideAdOverlay();
+                } else {
+                    this.showToast(`Ad ${this.adsWatched} of ${this.settings.adsCount || 1} watched. Please continue...`);
+                    this.loadMonetagAd();
+                    document.getElementById('confirmAdWatched').disabled = true;
+                    setTimeout(() => {
+                        document.getElementById('confirmAdWatched').disabled = false;
+                    }, 3000);
+                }
+            }
+
+            unlockVideoContent() {
+                if (this.currentVideo && this.currentVideo.telegramLink) {
+                    window.location.href = this.currentVideo.telegramLink;
+                }
+            }
+
+            bindEvents() {
+                document.getElementById('closeAd').addEventListener('click', () => this.hideAdOverlay());
+                document.getElementById('confirmAdWatched').addEventListener('click', () => this.confirmAdWatched());
+                document.getElementById('themeToggle').addEventListener('click', () => this.toggleTheme());
+            }
+
+            initializeTheme() {
+                if (localStorage.getItem('darkMode') === 'true') {
+                    document.body.classList.add('dark-mode');
+                }
+            }
+
+            toggleTheme() {
+                document.body.classList.toggle('dark-mode');
+                localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+            }
+        }
+
+        const videoViewer = new TelegramVideoViewer();
+    </script>
+</body>
+</html>
